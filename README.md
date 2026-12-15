@@ -4,6 +4,17 @@ An open-source Roblox asset reuploader. CassFr is a fork of the open-source BacF
 
 It is a Roblox Studio plugin plus a small Go program that runs on your computer. Intended to reupload assets since you are unable to use assets if another account owns them.
 
+## Downloads
+
+Pick a release on the [Releases page](../../releases):
+
+| Release | Use it for |
+| --- | --- |
+| **1.4.0** | The original CassFr for Windows, with the plugin. Nothing changed. |
+| **1.4.0 Mobile** | Same program with a remote host option, so a phone or tablet running Rustudio can use a computer that runs CassFr. Also has Mac and Linux builds. Setup steps are in [MOBILE-SETUP.md](MOBILE-SETUP.md). |
+
+The mobile release is new and has not been tested on a phone yet. It also fixes the program listening on every network interface with no password: it now listens on the local device only unless you turn network mode on, and network mode needs an access token.
+
 ## What CassFr changes
 
 **No more size limit.** Roblox only lets a plugin send about 1024 KB per request, so BacFr failed with `Post data too large. Limit: 1024 KB` on big places. CassFr splits the ids into chunks that each fit under the limit and sends them one at a time:
@@ -77,5 +88,3 @@ CassFr is free software under the [GPL-3.0](LICENSE) license. The original BacFr
 ## Converting animations between R15 and R6
 
 In the plugin's Animation tab, turn on **Convert R15 -> R6** or **Convert R6 -> R15** before reuploading. Each animation is downloaded, converted by the plugin (Studio must stay open until the run finishes), then uploaded. Animations already on the target rig are uploaded unchanged. R15 -> R6 is approximate because R6 has no elbows, knees, hands or feet; tweak `ARM_BLEND` / `LEG_BLEND` in `plugin/src/App/AnimationConverter.luau` (0 = shoulder/hip only, 1 = elbow/knee only).
-
-**Credits.** Originally built off BacFr (https://github.com/bacfr/Asset-Reuploader/releases) and kartFr (https://github.com/kartFr/Asset-Reuploader).

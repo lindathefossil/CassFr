@@ -23,6 +23,12 @@ widget.Title = "CassFr 1.4.0"
 if plugin:GetSetting("Port") == nil then
 	plugin:SetSetting("Port", 38073)
 end
+if plugin:GetSetting("Host") == nil then
+	plugin:SetSetting("Host", "localhost")
+end
+if plugin:GetSetting("Token") == nil then
+	plugin:SetSetting("Token", "")
+end
 
 local ui = UiLibrary.new(widget, plugin)
 App.init(ui, plugin)

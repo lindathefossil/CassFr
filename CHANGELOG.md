@@ -1,3 +1,12 @@
+# [Unreleased] - Remote host
+
+Lets phones and tablets use CassFr by pointing the plugin at another device. See MOBILE-SETUP.md.
+
+- New config.ini keys: host (default 127.0.0.1) and access_token. Network mode (host other than 127.0.0.1) refuses to start without an access_token.
+- The program no longer listens on every network interface by default.
+- New Host and Token boxes in the plugin's Settings tab.
+- With a token set, requests must carry it (X-CassFr-Token header, cookie, or ?token= on the dashboard link).
+
 # [1.4.0] - CassFr
 
 Game pass and developer product spoofers.

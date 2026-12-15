@@ -18,6 +18,8 @@ var (
 	config        = make(map[string]string, 0)
 	defaultConfig = map[string]string{
 		"port":           "38073",
+		"host":           "127.0.0.1",
+		"access_token":   "",
 		"cookie_file":    "cookie.txt",
 		"api_key":        "",
 		"api_key_file":   "api-key.txt",

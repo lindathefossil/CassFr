@@ -1,10 +1,11 @@
 --!nonstrict
--- Talks to CassFr.exe while a reupload runs: asks for animations that need converting,
+-- Talks to the CassFr program while a reupload runs: asks for animations that need converting,
 -- converts them with AnimationConverter and sends the result back.
 local HttpService = game:GetService("HttpService")
 
 local AnimationConverter = require("./AnimationConverter")
 local Base64 = require("./Base64")
+local Endpoint = require("./Endpoint")
 
 local ConvertWorker = {}
 
@@ -32,21 +33,21 @@ local function convertJob(job)
 	return result
 end
 
-local function post(port: number, results)
+local function post(endpoint: Endpoint.Endpoint, results)
 	local body = HttpService:JSONEncode(results)
 	for attempt = 1, 3 do
-		local ok = pcall(HttpService.PostAsync, HttpService, `http://localhost:{port}/convert/result`, body, Enum.HttpContentType.ApplicationJson)
+		local ok = pcall(HttpService.PostAsync, HttpService, endpoint.base .. "/convert/result", body, Enum.HttpContentType.ApplicationJson, false, endpoint.headers)
 		if ok then return end
 		task.wait(attempt)
 	end
 end
 
-local function process(port: number, jobs)
+local function process(endpoint: Endpoint.Endpoint, jobs)
 	local batch, batchBytes = {}, 0
 
 	local function flush()
 		if #batch == 0 then return end
-		post(port, batch)
+		post(endpoint, batch)
 		batch, batchBytes = {}, 0
 	end
 
@@ -73,7 +74,7 @@ local function process(port: number, jobs)
 	flush()
 end
 
-function ConvertWorker.start(port: number, interval: number)
+function ConvertWorker.start(endpoint: Endpoint.Endpoint, interval: number)
 	local worker = { _running = true }
 
 	function worker:Destroy()
@@ -82,14 +83,14 @@ function ConvertWorker.start(port: number, interval: number)
 
 	task.spawn(function()
 		while worker._running do
-			local ok, body = pcall(HttpService.GetAsync, HttpService, `http://localhost:{port}/convert/next?max={MAX_JOBS_PER_POLL}`)
+			local ok, body = pcall(HttpService.GetAsync, HttpService, `{endpoint.base}/convert/next?max={MAX_JOBS_PER_POLL}`, false, endpoint.headers)
 
 			local handled = 0
 			if ok then
 				local decoded, jobs = pcall(HttpService.JSONDecode, HttpService, body)
 				if decoded and type(jobs) == "table" and #jobs > 0 then
 					handled = #jobs
-					process(port, jobs)
+					process(endpoint, jobs)
 				end
 			else
 				task.wait(2)

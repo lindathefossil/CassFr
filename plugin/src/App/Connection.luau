@@ -3,12 +3,14 @@ local Connection = {}
 
 local HttpService = game:GetService("HttpService")
 
-local function get(port: number): string
-    return HttpService:GetAsync(`http://localhost:{port}`)
+local Endpoint = require("./Endpoint")
+
+local function get(endpoint: Endpoint.Endpoint): string
+    return HttpService:GetAsync(endpoint.base, false, endpoint.headers)
 end
 
-local function post(port: number, path: string, data: string): string
-    return HttpService:PostAsync(`http://localhost:{port}{path}`, data)
+local function post(endpoint: Endpoint.Endpoint, path: string, data: string): string
+    return HttpService:PostAsync(endpoint.base .. path, data, Enum.HttpContentType.ApplicationJson, false, endpoint.headers)
 end
 
 local MAX_FAILED_POLLS = 30
@@ -16,7 +18,7 @@ local MAX_FAILED_POLLS = 30
 local function checkConnectionStatus(self: Connection)
     if self._destroyed then return end
 
-    local connected, data = pcall(get, self._port)
+    local connected, data = pcall(get, self._endpoint)
     if self._destroyed then return end
 
     local delaySeconds = self._interval
@@ -42,7 +44,7 @@ local function checkConnectionStatus(self: Connection)
 end
 
 local function Send(self: Connection, path: string, JSON: string): (boolean, string)
-    local success, response = pcall(post, self._port, path, JSON)
+    local success, response = pcall(post, self._endpoint, path, JSON)
     return success :: boolean, response :: string
 end
 
@@ -57,7 +59,7 @@ local function Destroy(self: Connection)
 end
 
 type Connection = {
-    _port: number,
+    _endpoint: Endpoint.Endpoint,
     _thread: thread,
     _destroyed: boolean,
     _interval: number,
@@ -70,12 +72,12 @@ type Connection = {
     Destroy: typeof(Destroy),
 }
 
-function Connection.new(port: number, interval: number?): (Connection?, string?)
-    local connected, data = pcall(get :: (number) -> (string), port)
+function Connection.new(endpoint: Endpoint.Endpoint, interval: number?): (Connection?, string?)
+    local connected, data = pcall(get :: (Endpoint.Endpoint) -> (string), endpoint)
 	if not connected then return nil, nil end
 	
     local self; self = {
-        _port = port,
+        _endpoint = endpoint,
         _destroyed = false,
         _failedPolls = 0,
         _interval = math.clamp(interval or 1, 0.1, 2),

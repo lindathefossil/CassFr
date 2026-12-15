@@ -59,8 +59,14 @@ func main() {
 
 	ensureAPIKey()
 
+	host := strings.TrimSpace(config.Get("host"))
 	fmt.Println("CassFr " + Version + " started on port " + port + ". Waiting to start reuploading.")
-	fmt.Println("Live dashboard: http://localhost:" + port + "/ui")
+	if loopbackOnly(host) {
+		fmt.Println("Listening on this device only.")
+	} else {
+		fmt.Println("Listening on " + host + ": other devices on your network can reach this program, but only with your access_token.")
+	}
+	fmt.Println("Live dashboard: " + describeURL(host, port, "/ui"))
 	if err := serve(c); err != nil {
 		log.Fatal(err)
 	}

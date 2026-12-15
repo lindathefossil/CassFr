@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -44,7 +45,16 @@ func serve(c *roblox.Client) error {
 		color.Error.Println("Could not read cassfr-progress.json, saved progress will not be used: ", err)
 	}
 
-	url := "http://localhost:" + port + "/ui"
+	host := strings.TrimSpace(config.Get("host"))
+	token := strings.TrimSpace(config.Get("access_token"))
+	if err := checkBindSettings(host, token); err != nil {
+		return err
+	}
+
+	url := describeURL(host, port, "/ui")
+	if token != "" {
+		url += "?token=" + token
+	}
 	openDashboard := func() {
 		if strings.EqualFold(strings.TrimSpace(config.Get("open_dashboard")), "false") {
 			return
@@ -52,7 +62,20 @@ func serve(c *roblox.Client) error {
 		dashboard.Open(url)
 	}
 
-	return http.ListenAndServe(":"+port, newMux(c, assets.NewReuploadHandlerWithType, openDashboard))
+	handler := withAccessControl(token, newMux(c, assets.NewReuploadHandlerWithType, openDashboard))
+	required, optional := listenAddrs(host, port)
+
+	primary, err := net.Listen("tcp", required)
+	if err != nil {
+		return err
+	}
+	for _, addr := range optional {
+		// Best effort: some machines have no IPv6 loopback.
+		if l, lerr := net.Listen("tcp", addr); lerr == nil {
+			go func() { _ = http.Serve(l, handler) }()
+		}
+	}
+	return http.Serve(primary, handler)
 }
 
 func newMux(c *roblox.Client, newHandler handlerFactory, openDashboard func()) *http.ServeMux {

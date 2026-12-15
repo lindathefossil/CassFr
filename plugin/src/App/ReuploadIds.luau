@@ -3,6 +3,7 @@ local AssetIdFilter = require("./AssetIdFilter")
 local Chunker = require("./Chunker")
 local Connection = require("./Connection")
 local ConvertWorker = require("./ConvertWorker")
+local Endpoint = require("./Endpoint")
 local retry = require("./Retry")
 local StatusCodes = require("./StatusCodes")
 local UiLibrary = require("../UiLibrary")
@@ -120,8 +121,10 @@ return function(plugin: Plugin, ui: UiLibrary.Ui, filterOptions: AssetIdFilter.F
         return
     end
 
+    local endpoint = Endpoint.fromPlugin(plugin)
+
     local pollSeconds = 1
-    local settingsFetched, settingsBody = pcall(HttpService.GetAsync, HttpService, `http://localhost:{plugin:GetSetting("Port")}/settings`)
+    local settingsFetched, settingsBody = pcall(HttpService.GetAsync, HttpService, `{endpoint.base}/settings`, false, endpoint.headers)
     if settingsFetched then
         local decoded, settingsData = pcall(HttpService.JSONDecode, HttpService, settingsBody)
         if decoded and type(settingsData) == "table" and type(settingsData.settings) == "table" then
@@ -132,9 +135,9 @@ return function(plugin: Plugin, ui: UiLibrary.Ui, filterOptions: AssetIdFilter.F
         end
     end
 
-    local connection, response = Connection.new(plugin:GetSetting("Port"), pollSeconds)
+    local connection, response = Connection.new(endpoint, pollSeconds)
     if not connection then
-        ui:Notify("Notification", "Unable to connect to localhost. Did you start the executable?" )
+        ui:Notify("Notification", `Unable to connect to {endpoint.label}. Is CassFr running there, and do Host, Port and Token match?`)
         busy = false
         return
     end
@@ -209,7 +212,7 @@ return function(plugin: Plugin, ui: UiLibrary.Ui, filterOptions: AssetIdFilter.F
 
         local success, statusCode = connection:Send("/reupload", body)
         if not success then
-            local message: string = (StatusCodes :: any)[statusCode] or ("Unable to send data to localhost.\n" .. statusCode)
+            local message: string = (StatusCodes :: any)[statusCode] or ("Unable to send data to the CassFr program.\n" .. statusCode)
             if chunkCount > 1 then
                 message = `Chunk {index}/{chunkCount} failed.\n{message}`
             end
@@ -251,19 +254,19 @@ return function(plugin: Plugin, ui: UiLibrary.Ui, filterOptions: AssetIdFilter.F
 
     connection.onDataRecieved = onDataRecieved
     connection.onDisconnect = function()
-        finish("Disconnected from localhost. (Try reconnecting)")
+        finish("Disconnected from the CassFr program. (Try reconnecting)")
     end
 
     if convertMode then
-        convertWorker = ConvertWorker.start(plugin:GetSetting("Port"), pollSeconds)
+        convertWorker = ConvertWorker.start(endpoint, pollSeconds)
     end
 
     if not sendChunk(1) then return end
 
     if chunkCount > 1 then
-        ui:Notify("Notification", `Sent {#idArray} ids in {chunkCount} chunks.\nOne chunk at a time.\nDashboard: http://localhost:{plugin:GetSetting("Port")}/ui`)
+        ui:Notify("Notification", `Sent {#idArray} ids in {chunkCount} chunks.\nOne chunk at a time.\nDashboard: {endpoint.base}/ui`)
     else
-        ui:Notify("Notification", `Sent {#idArray} ids to localhost.`)
+        ui:Notify("Notification", `Sent {#idArray} ids to {endpoint.label}.`)
     end
 
     if response and response ~= "done" and response ~= "failed" then
