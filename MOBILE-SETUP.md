@@ -1,75 +1,45 @@
-# CassFr on phones and tablets (remote host build)
+# CassFr on phones and tablets
 
-Phones and tablets can't run the CassFr program, so this build lets the plugin
-(running in Rustudio or Studio) talk to the program on **another device**.
+A phone can't run the CassFr program, so the plugin on your phone talks to the program running on a computer. Both need to be on the same Wi-Fi.
 
-## What changed
+## Setup (iPhone, iPad, or any phone)
 
-Program (`config.ini`):
+**On the computer**
 
-| key | default | meaning |
-| --- | --- | --- |
-| `host` | `127.0.0.1` | `127.0.0.1` = this device only (same as before). `0.0.0.0` = other devices on your network can connect. |
-| `access_token` | empty | A password. **Required** whenever `host` is not `127.0.0.1`; the program refuses to start without one. |
-
-Plugin (Settings tab): new **Host** and **Token** boxes. Defaults are `localhost` and
-no token, so nothing changes for normal desktop use.
-
-Security fix: the original program listened on every network interface with no
-password, so anyone on the same Wi-Fi could send it jobs that run on your account.
-It now listens on this device only unless you turn network mode on, and network
-mode needs the token.
-
-## Option A: iPhone, iPad, or any phone (a computer runs CassFr)
-
-1. On the computer, open `config.ini` and set:
+1. Download the **1.4.0 Mobile** files from [Releases](../../releases) and unzip the one for your computer (Windows, Mac or Linux).
+2. Open `config.ini` in a text editor and change these two lines:
    ```
    host=0.0.0.0
-   access_token=PUT-A-LONG-RANDOM-STRING-HERE
+   access_token=pick-a-long-password
    ```
-2. Start CassFr (`CassFr.exe`, or the Mac/Linux file). Paste your cookie when asked.
-3. Find the computer's address on your network (for example `192.168.1.20`) and allow
-   port `38073` through its firewall if asked.
-4. On the phone, in the CassFr plugin Settings tab: type the address into **Host**
-   and the same `access_token` into **Token** (press Enter after each).
-5. Reupload as usual. Dashboard: `http://192.168.1.20:38073/ui?token=YOUR-TOKEN`
-   (open it once per browser).
+3. Run CassFr and paste your cookie when it asks.
+4. Find the computer's Wi-Fi address, something like `192.168.1.20`. On Windows, type `ipconfig` in Command Prompt. On Mac, it's in System Settings > Wi-Fi > Details.
 
-Only do this on a network you trust. Never forward the port to the internet. Your
-cookie stays on the computer; the phone only sends asset ids.
+**On the phone**
 
-## Option B: Android (CassFr runs in Termux on the same phone)
+5. Install the plugin file (`CassFr1.4.0.rbxm`) in Rustudio.
+6. Open the plugin's **Settings** tab. Type the computer's address into **Host** and your password into **Token**. Press Enter after each.
+7. Reupload as normal.
 
-1. Install Termux (from F-Droid), then in Termux:
-   ```
-   pkg update && pkg install golang
-   ```
-2. Copy this folder onto the phone, `cd` into it, then:
-   ```
-   go build -o cassfr ./cmd/assetreuploader
-   termux-wake-lock
-   ./cassfr
-   ```
-3. Leave `host` at the default. In the plugin leave Host as `localhost`.
+If it can't connect, check that both devices are on the same Wi-Fi and that your computer's firewall allows CassFr.
 
-Build it in Termux rather than using the Linux ARM file here: Go programs built
-elsewhere often can't resolve DNS on Android.
+## No computer? Android only
 
-## Building the plugin
-
-The plugin source is in `plugin/`. Build it with Rojo 7.4.4:
+Run CassFr on the phone itself with Termux (get it from F-Droid):
 
 ```
-rojo build plugin --output CassFr1.4.0.rbxm
+pkg update && pkg install golang git
+git clone https://github.com/lindathefossil/CassFr
+cd CassFr
+go build -o cassfr ./cmd/assetreuploader
+./cassfr
 ```
 
-## Files
+Leave **Host** as `localhost` in the plugin and skip the config changes.
 
-- `dist/` has the program for Windows, Mac (Apple Silicon and Intel), and Linux.
-- `cmd/`, `internal/`, `plugin/` are the source (GPL-3.0, same as the original).
+## Good to know
 
-## Not verified
-
-- The Go tests pass, including new ones for the token and bind rules.
-- The plugin changes were NOT run or syntax-checked, and I haven't built the `.rbxm`.
-- Nothing was run against real Roblox, Rustudio, Termux, or a phone.
+- Only use this on a network you trust, and never open the port to the internet.
+- Your cookie stays on the computer. The phone only sends asset ids.
+- CassFr won't start with `host=0.0.0.0` unless `access_token` is set.
+- This is new and hasn't been tested on a phone yet. Please report what works.
